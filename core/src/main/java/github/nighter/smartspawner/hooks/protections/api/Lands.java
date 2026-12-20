@@ -2,8 +2,10 @@ package github.nighter.smartspawner.hooks.protections.api;
 
 import github.nighter.smartspawner.hooks.protections.ProtectionHook;
 import me.angeschossen.lands.api.LandsIntegration;
-import me.angeschossen.lands.api.flags.Flags;
+import me.angeschossen.lands.api.flags.type.Flags;
+import me.angeschossen.lands.api.flags.type.RoleFlag;
 import me.angeschossen.lands.api.land.LandWorld;
+import me.angeschossen.lands.api.player.LandPlayer;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -16,45 +18,43 @@ public class Lands implements ProtectionHook {
     private static LandsIntegration landsIntegration;
 
     public Lands(Plugin smartSpawner) {
-        landsIntegration = LandsIntegration.of(smartSpawner);
+        this(LandsIntegration.of(smartSpawner));
+    }
+
+    Lands(LandsIntegration integration) {
+        landsIntegration = integration;
+    }
+
+    private boolean hasRoleFlag(@NotNull Player player, @NotNull Location location, @NotNull RoleFlag flag) {
+        if (landsIntegration == null) {
+            return true;
+        }
+
+        LandWorld world = landsIntegration.getWorld(location.getWorld());
+        if (world == null) { // Lands is not enabled in this world
+            return true;
+        }
+
+        LandPlayer landPlayer = landsIntegration.getLandPlayer(player.getUniqueId());
+        if (landPlayer == null) { // Player data is not loaded; fail closed
+            return false;
+        }
+
+        return world.hasRoleFlag(landPlayer, location, flag, Material.SPAWNER, true);
     }
 
     @Override
     public boolean canBreak(@NotNull Player player, @NotNull Location location) {
-        if (landsIntegration == null) {
-            return true;
-        }
-
-        LandWorld world = landsIntegration.getWorld(location.getWorld());
-        if (world != null) { // Lands is enabled in this world
-            return world.hasFlag(player, location, Material.SPAWNER, Flags.BLOCK_BREAK, true);
-        }
-        return true;
+        return hasRoleFlag(player, location, Flags.BLOCK_BREAK);
     }
 
     @Override
     public boolean canStack(@NotNull Player player, @NotNull Location location) {
-        if (landsIntegration == null) {
-            return true;
-        }
-
-        LandWorld world = landsIntegration.getWorld(location.getWorld());
-        if (world != null) { // Lands is enabled in this world
-            return world.hasFlag(player, location, Material.SPAWNER, Flags.BLOCK_PLACE, true);
-        }
-        return true;
+        return hasRoleFlag(player, location, Flags.BLOCK_PLACE);
     }
 
     @Override
     public boolean canOpenMenu(@NotNull Player player, @NotNull Location location) {
-        if (landsIntegration == null) {
-            return true;
-        }
-
-        LandWorld world = landsIntegration.getWorld(location.getWorld());
-        if (world != null) { // Lands is enabled in this world
-            return world.hasFlag(player, location, Material.SPAWNER, Flags.INTERACT_CONTAINER, true);
-        }
-        return true;
+        return hasRoleFlag(player, location, Flags.INTERACT_CONTAINER);
     }
 }

@@ -39,6 +39,10 @@ allprojects {
             url = uri("https://jitpack.io")
         }
         maven {
+            name = "incredibleplugins-releases"
+            url = uri("https://repo.incredibleplugins.com/releases")
+        }
+        maven {
             name = "enginehub"
             url = uri("https://maven.enginehub.org/repo/")
         }
