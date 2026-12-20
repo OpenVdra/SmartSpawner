@@ -75,6 +75,7 @@ dependencies {
 
     // paper-api is here for YamlConfiguration only; nothing under test needs a live server.
     testImplementation(libs.paper.api)
+    testImplementation(libs.lands)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)

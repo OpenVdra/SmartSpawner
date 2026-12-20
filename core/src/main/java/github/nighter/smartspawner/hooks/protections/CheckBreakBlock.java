@@ -11,7 +11,13 @@ public class CheckBreakBlock {
         if (player.isOp() || player.hasPermission("*")) return true;
 
         for (ProtectionHook hook : SmartSpawner.getInstance().getIntegrationManager().getProtectionHooks()) {
-            if (!hook.canBreak(player, location)) return false;
+            try {
+                if (!hook.canBreak(player, location)) return false;
+            } catch (LinkageError e) {
+                SmartSpawner.getInstance().getLogger().warning("Protection hook " + hook.getClass().getName()
+                        + " failed to link; denying action: " + e);
+                return false;
+            }
         }
         return true;
     }
