@@ -6,6 +6,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import github.nighter.smartspawner.Scheduler;
 import github.nighter.smartspawner.SmartSpawner;
 import github.nighter.smartspawner.commands.BaseSubCommand;
 import github.nighter.smartspawner.spawner.config.ItemSpawnerSettingsConfig.ItemDefinition;
@@ -239,9 +240,6 @@ public class GiveSubCommand extends BaseSubCommand {
             }
             Player target = players.get(0);
 
-            giveOrDropOverflow(target, spawnerItem);
-            target.playSound(target.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
-
             String smallCapsName = plugin.getLanguageManager().getSmallCaps(displayName);
 
             HashMap<String, String> senderPlaceholders = new HashMap<>();
@@ -255,8 +253,15 @@ public class GiveSubCommand extends BaseSubCommand {
             targetPlaceholders.put("entity", displayName);
             targetPlaceholders.put("ᴇɴᴛɪᴛʏ", smallCapsName);
 
+            // Folia: inventory edits belong on the owning player's thread, so a console
+            // sender has to hop over to it first (runEntityTask stays inline on-region).
+            Scheduler.runEntityTask(target, () -> {
+                giveOrDropOverflow(target, spawnerItem);
+                target.playSound(target.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
+                plugin.getMessageService().sendMessage(target, "command.give.spawner_received", targetPlaceholders);
+            });
+
             plugin.getMessageService().sendMessage(sender, "command.give.spawner_given", senderPlaceholders);
-            plugin.getMessageService().sendMessage(target, "command.give.spawner_received", targetPlaceholders);
             return 1;
         } catch (Exception e) {
             plugin.getLogger().severe("Error executing give command: " + e.getMessage());
